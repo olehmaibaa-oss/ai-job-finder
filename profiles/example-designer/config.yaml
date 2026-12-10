@@ -1,0 +1,188 @@
+# =============================================================================
+# EXAMPLE PROFILE: UI/UX & Product Designer, London / remote UK.
+#
+# Copy this folder to profiles/<your-name>/ (or edit it in place), change what
+# you need, and set profile.enabled: true. See profiles/example-qa/config.yaml
+# for a comment on every setting; this file only explains what differs.
+#
+# Check it:  python -m jobbot --profile example-designer --check
+# =============================================================================
+
+profile:
+  label: "Product / UX Design"
+  enabled: false
+
+fresh_days: 3
+timezone: "Europe/London"
+
+home_area:
+  enabled: true
+  name: "London"
+  keywords: ["london"]
+  places: ["barnet", "brent", "bromley", "camden", "croydon", "ealing", "enfield",
+           "greenwich", "hackney", "hammersmith and fulham", "haringey", "harrow",
+           "hillingdon", "hounslow", "islington", "kensington and chelsea",
+           "kingston upon thames", "lambeth", "lewisham", "merton", "newham",
+           "redbridge", "richmond upon thames", "southwark", "sutton",
+           "tower hamlets", "waltham forest", "wandsworth", "westminster",
+           "canary wharf", "stratford", "shoreditch", "wimbledon", "wembley",
+           "ilford", "uxbridge", "twickenham"]
+  max_score_outside: 2
+
+keywords:
+  # Whole words only: short keywords like "ui" must not hit "building" / "guide".
+  whole_word: true
+  title_keep: ["designer", "design", "ux", "ui", "user experience", "user interface"]
+  title_reject:
+    # wrong level
+    - "junior"
+    - "graduate"
+    - "intern"
+    - "internship"
+    - "trainee"
+    - "apprentice"
+    - "placement"
+    - "head"
+    - "director"
+    # not digital design
+    - "interior"
+    - "kitchen"
+    - "bathroom"
+    - "landscape"
+    - "fashion"
+    - "textile"
+    - "print"
+    - "packaging"
+    - "furniture"
+    - "jewellery"
+    - "footwear"
+    - "lighting"
+    # engineering / construction "design"
+    - "mechanical"
+    - "electrical"
+    - "structural"
+    - "civil"
+    - "hvac"
+    - "cad"
+    - "architectural"
+    - "construction"
+    - "pcb"
+    - "hardware"
+    - "design engineer"
+    - "design manager"
+    - "design technician"
+    # education and adjacent disciplines
+    - "instructional"
+    - "curriculum"
+    - "teacher"
+    - "learning designer"
+    - "content designer"
+    - "service designer"
+    - "level designer"
+    - "analyst"
+  mobile: ["mobile", "ios", "android", "app"]
+  web: []
+  growth: ["opportunity to grow", "career progression", "grow into", "build the team"]
+  betting: ["betting", "gambling", "casino", "igaming", "sportsbook", "poker"]
+
+linkedin:
+  enabled: true
+  keyword: ["Product Designer", "UX Designer", "UI Designer", "UI/UX Designer"]
+  locations: ["London, United Kingdom", "United Kingdom"]
+  published_at: "r86400"
+  job_type: ["full-time", "contract"]
+  experience_level: ["mid-senior", "associate"]
+  work_type: ["remote", "hybrid"]          # office-only roles are never fetched
+  # LinkedIn's search for "Product Designer" also returns product managers,
+  # owners, analysts and researchers. Excluding them here is free.
+  job_title_exclude: ["junior", "graduate", "intern", "trainee", "apprentice", "head",
+                      "director", "interior", "fashion", "kitchen", "landscape",
+                      "mechanical", "electrical", "architectural", "developer",
+                      "engineer", "manager", "owner", "analyst", "researcher", "producer"]
+  exclude_recruiting_agencies: true
+  company_exclude: []
+  salary_currency: "GBP"
+  save_only_unique_items: true
+  max_items: 150
+  run_timeout_seconds: 300
+  resume_match_min_keywords: 1
+  resume_keywords:
+    - { keyword: "Figma" }
+    - { keyword: "Design System", aliases: ["design systems", "UI kit", "component library"] }
+    - { keyword: "Prototyping", aliases: ["prototype", "prototypes"] }
+    - { keyword: "Wireframing", aliases: ["wireframes", "wireframe"] }
+    - { keyword: "User Research", aliases: ["usability testing", "user testing"] }
+    - { keyword: "Interaction Design" }
+    - { keyword: "Mobile App", aliases: ["iOS", "Android"] }
+    - { keyword: "Web Design", aliases: ["landing page", "website"] }
+    - { keyword: "Accessibility", aliases: ["WCAG"] }
+    - { keyword: "UX Writing" }
+
+apify:
+  enabled: false
+  keywords: ["Product Designer", "UX Designer", "UI Designer", "UI/UX Designer"]
+  locations: ["London", "United Kingdom"]
+  countries: ["United Kingdom", "GB"]
+  run_days: ["tue", "fri"]
+  max_items: 15
+  description_type: "text"
+  include_company_details: true
+  run_timeout_seconds: 300
+
+adzuna:
+  enabled: true
+  country: gb
+  # Design titles are noisy in body text ("Product Designer" in London: ~330
+  # any-text hits vs ~35 title hits), so match the TITLE only.
+  title_only: true
+  queries: ["Product Designer", "UX Designer", "UI Designer", "Digital Designer",
+            "Interaction Designer"]
+  locations:
+    - name: "London"
+      where: "London"
+      distance: 15
+    - name: "Remote UK"
+      remote: true
+  modes:
+    - name: "any"
+      salary_min: null
+  rate_limit:
+    request_delay_seconds: 2.5
+    max_retries: 4
+    backoff_base_seconds: 5.0
+  paging:
+    results_per_page: 50
+    max_pages: 3
+
+analyzer:
+  enabled: true
+  prompt_file: "prompt.md"
+  model: "claude-haiku-5-5"
+  max_tokens: 1024
+  api_max_retries: 5
+  fetch_full_description: true
+  fetch_timeout_seconds: 15
+  permanent_min_salary: 45000       # below -> red flag + lower score
+  preferred_min_salary: 55000       # at/above -> score higher
+  contract_min_day_rate: 300
+  office_only_min_salary: 70000
+  fields:
+    role_gate: "design_role"        # true only for digital product / UX / UI design
+    focus: "product_fit"            # 0-10: how appealing the product itself is
+  categories: ["ui_ds", "product", "ux_research", "graphic", "lead", "not_fit"]
+
+telegram:
+  enabled: true
+  chat_id_env: "TELEGRAM_CHAT_ID"
+  send_document: true
+  top_fallback_count: 5
+  timeout_seconds: 30
+
+report:
+  focus_column: "Product fit"
+output:
+  report_path: "jobs_report.xlsx"
+  db_path: "jobs.db"
+logging:
+  level: "INFO"
+  file: "logs/jobbot.log"

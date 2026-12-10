@@ -1,0 +1,25 @@
+# Secrets
+.env
+
+# Generated per profile. NB: jobs.db is ignored for LOCAL runs only; the
+# GitHub workflow force-adds it (git add -f) and commits it back so de-dup
+# survives across scheduled runs.
+jobs.db
+jobs.db-journal
+jobs_report.xlsx
+logs/
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json

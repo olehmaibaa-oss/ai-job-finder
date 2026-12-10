@@ -1,0 +1,221 @@
+# =============================================================================
+# EXAMPLE PROFILE: Senior Mobile QA Engineer, London / remote UK.
+#
+# Copy this folder to profiles/<your-name>/ (or edit it in place), change what
+# you need, and set profile.enabled: true. Everything here is data, no code.
+# Relative paths resolve against this folder, so each profile keeps its own
+# jobs.db, report and logs.
+#
+# Check it without spending anything:   python -m jobbot --profile example-qa --check
+# Run it locally:                       python -m jobbot --profile example-qa
+# =============================================================================
+
+profile:
+  label: "Mobile QA"             # shown in the Telegram digest header
+  enabled: false                 # scheduled runs only pick up enabled profiles
+
+# Jobs older than this many days are dropped. The bot runs daily and remembers
+# what it has seen, so a short window (with a little overlap) is enough.
+fresh_days: 3
+
+# Time zone for day-of-week settings (apify.run_days).
+timezone: "Europe/London"
+
+# --- Where you can go to an office ------------------------------------------
+# Hybrid / on-site roles outside this area are kept but capped at
+# max_score_outside, so they land in the Low sheet. Remote roles are never
+# affected. Set enabled: false to switch the rule off.
+home_area:
+  enabled: true
+  name: "London"
+  keywords: ["london"]           # substring match: "City of London", "Greater London"
+  places:                        # exact match on one part of the location
+    - "barking and dagenham"
+    - "barnet"
+    - "bexley"
+    - "brent"
+    - "bromley"
+    - "camden"
+    - "croydon"
+    - "ealing"
+    - "enfield"
+    - "greenwich"
+    - "hackney"
+    - "hammersmith and fulham"
+    - "haringey"
+    - "harrow"
+    - "havering"
+    - "hillingdon"
+    - "hounslow"
+    - "islington"
+    - "kensington and chelsea"
+    - "kingston upon thames"
+    - "lambeth"
+    - "lewisham"
+    - "merton"
+    - "newham"
+    - "redbridge"
+    - "richmond upon thames"
+    - "southwark"
+    - "sutton"
+    - "tower hamlets"
+    - "waltham forest"
+    - "wandsworth"
+    - "westminster"
+    - "canary wharf"
+    - "stratford"
+    - "shoreditch"
+    - "wimbledon"
+    - "wembley"
+    - "ilford"
+    - "uxbridge"
+    - "twickenham"
+  max_score_outside: 2
+
+# --- Title gate (free, before any paid call) ----------------------------------
+# A job survives only if its TITLE contains one of title_keep and none of
+# title_reject. The other lists only add tags to the report.
+keywords:
+  whole_word: false              # true = match whole words only ("ui" not in "building")
+  title_keep: ["qa", "quality", "test", "tester", "quality assurance"]
+  title_reject: ["developer"]
+  mobile: ["mobile", "ios", "android", "react native", "flutter", "swift",
+           "kotlin", "appium", "xcuitest", "espresso"]
+  web: ["web testing", "website", "web app", "frontend", "front-end", "browser",
+        "selenium", "cypress", "playwright"]
+  growth: ["opportunity to grow", "path to lead", "grow into", "career progression",
+           "automation adoption", "build the team", "lead role"]
+  betting: ["betting", "gambling", "casino", "igaming", "sportsbook", "poker"]
+
+# --- Source 1: LinkedIn (via Apify, needs APIFY_API_TOKEN) --------------------
+# Public LinkedIn job pages, no LinkedIn account needed. Pay per job scraped:
+# roughly $0.0007/job + $0.005/run on Apify's free plan, so max_items 150 costs
+# about $0.11 per run. Every keyword x location is one search; they share the
+# max_items quota in order, so put the most important keyword first.
+linkedin:
+  enabled: true
+  keyword:
+    - "QA Engineer"
+    - "Test Engineer"
+    - "Mobile QA"
+    - "Software Tester"
+  locations:
+    - "London, United Kingdom"
+    - "United Kingdom"
+  published_at: "r86400"         # last 24h (r604800 = 7 days)
+  job_type: ["full-time", "contract"]
+  experience_level: ["mid-senior", "associate"]
+  work_type: ["remote", "hybrid", "on-site"]
+  # Free pre-fetch filter (whole word): titles with these are never billed.
+  # Never add a word your real titles contain (e.g. "engineer" here).
+  job_title_exclude: ["junior", "graduate", "intern", "trainee", "apprentice",
+                      "lead", "head", "director", "developer", "devops", "data",
+                      "designer", "product manager", "analyst", "architect"]
+  exclude_recruiting_agencies: true
+  company_exclude: []            # agency names to skip for free; the bot also
+                                 # adds agencies it sees in 2+ runs by itself
+  salary_currency: "GBP"         # the scraper shows every salary with "$"
+  save_only_unique_items: true
+  max_items: 150                 # minimum the scraper accepts
+  run_timeout_seconds: 300
+  # Free relevance check: LinkedIn jobs matching fewer than this many of
+  # resume_keywords skip the paid AI call and go straight to Low.
+  resume_match_min_keywords: 2
+  resume_keywords:
+    - { keyword: "Manual Testing" }
+    - { keyword: "Mobile Testing", aliases: ["mobile QA"] }
+    - { keyword: "iOS" }
+    - { keyword: "Android" }
+    - { keyword: "Regression Testing" }
+    - { keyword: "Exploratory Testing" }
+    - { keyword: "Test Planning", aliases: ["test strategy", "test plan"] }
+    - { keyword: "UAT", aliases: ["User Acceptance Testing"] }
+    - { keyword: "Release Management", aliases: ["release readiness"] }
+    - { keyword: "API Testing" }
+    - { keyword: "Appium" }
+    - { keyword: "Jira" }
+    - { keyword: "TestRail" }
+    - { keyword: "Postman" }
+    - { keyword: "Charles Proxy", aliases: ["Charles"] }
+    - { keyword: "Agile", aliases: ["Scrum"] }
+
+# --- Source 2: company career sites (via Apify, needs APIFY_API_TOKEN) --------
+# Jobs straight from employers' career pages (Greenhouse, Lever, Workable, ...),
+# with full descriptions. Pricier: about $0.012 per job, so it's off here and
+# capped tightly when on. run_days limits it to some weekdays; each run then
+# covers the days since the previous one, so no job is paid for twice.
+apify:
+  enabled: false
+  keywords: ["QA Engineer", "Software Tester", "Test Engineer", "Mobile QA",
+             "Quality Assurance Engineer"]
+  locations: ["London", "United Kingdom"]
+  countries: ["United Kingdom", "GB"]  # drop jobs outside these
+  run_days: ["tue", "fri"]
+  max_items: 20                  # per run: 20 x $0.012 = $0.24
+  description_type: "text"
+  include_company_details: true
+  run_timeout_seconds: 300
+
+# --- Source 3: Adzuna (free, needs ADZUNA_APP_ID + ADZUNA_APP_KEY) -------------
+# A job-board aggregator with a free API. Descriptions are short, so the
+# analyzer fetches the full posting from the job URL itself.
+adzuna:
+  enabled: true
+  country: gb                    # gb, us, de, fr, nl, pl, ... (see README)
+  title_only: false              # true = query words must be in the job TITLE
+  queries: ["QA Engineer", "Senior QA", "Test Engineer", "Mobile QA"]
+  locations:
+    - name: "London"
+      where: "London"
+      distance: 15               # km around `where`
+    - name: "Remote UK"
+      remote: true               # whole country, "remote" must be in the ad
+  modes:
+    - name: "any"                # no contract/permanent flags: most ads have none
+      salary_min: null
+  rate_limit:
+    request_delay_seconds: 2.5   # free tier allows ~25 requests/minute
+    max_retries: 4
+    backoff_base_seconds: 5.0
+  paging:
+    results_per_page: 50
+    max_pages: 3
+
+# --- AI analyzer (Claude, needs ANTHROPIC_API_KEY) -----------------------------
+# Scores every new job 0-10 against prompt.md. The numbers below are inserted
+# into prompt.md where it says {permanent_min_salary:,} etc.
+analyzer:
+  enabled: true
+  prompt_file: "prompt.md"
+  model: "claude-haiku-5-5"      # fast and cheap; any Claude model id works
+  # temperature: 0               # only for models that accept it (e.g. claude-haiku-4-5)
+  max_tokens: 1024
+  api_max_retries: 5
+  fetch_full_description: true   # fetch the posting page when a source gives a snippet
+  fetch_timeout_seconds: 15
+  permanent_min_salary: 50000    # per year
+  contract_min_day_rate: 300     # per day
+  office_only_min_salary: 70000  # office-only roles are OK only from this salary
+  # Field names the model fills in, and the categories it may choose.
+  fields:
+    role_gate: "software_qa"     # false = not this kind of role at all -> dropped
+    focus: "mobile_relevance"    # 0-10 extra score shown in the report
+  categories: ["manual", "manual+growth", "lead", "not_fit"]
+
+# --- Telegram digest (needs TELEGRAM_BOT_TOKEN + a chat id) --------------------
+telegram:
+  enabled: true
+  chat_id_env: "TELEGRAM_CHAT_ID"  # name of the secret that holds the chat id(s)
+  send_document: true            # attach the Excel report
+  top_fallback_count: 5          # if nothing scores 7+, still show the best 5
+  timeout_seconds: 30
+
+# --- Output ----------------------------------------------------------------------
+report:
+  focus_column: "Mobile"         # report header for the `focus` score
+output:
+  report_path: "jobs_report.xlsx"
+  db_path: "jobs.db"
+logging:
+  level: "INFO"
+  file: "logs/jobbot.log"

@@ -1,0 +1,8 @@
+# Pinned to known-good versions so a major upstream release can't silently break
+# the bot in CI (esp. the anthropic SDK, which the analyzer's output_config relies
+# on). Bump deliberately, then re-run locally before pushing.
+requests==2.34.2
+PyYAML==6.0.3
+python-dotenv==1.2.2
+openpyxl==3.1.5
+anthropic==0.109.1

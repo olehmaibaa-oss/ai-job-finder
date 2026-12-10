@@ -1,0 +1,23 @@
+name: Tests
+
+# Offline unit tests (no API keys, no network). Runs on code changes only.
+on:
+  pull_request:
+  push:
+    paths:
+      - "jobbot/**"
+      - "tests/**"
+      - "requirements.txt"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v

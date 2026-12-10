@@ -1,0 +1,113 @@
+name: Job search
+
+# Runs the bot on a schedule and on demand: collects + scores jobs, pushes a
+# Telegram digest, uploads the report/logs, and commits each profile's dedup DB
+# (profiles/<name>/jobs.db) back to the repo so the next run remembers what it
+# has already seen (a fresh runner starts with an empty disk).
+on:
+  workflow_dispatch:          # the "Run workflow" button in the Actions tab
+  schedule:
+    # GitHub cron is in UTC. 07:00 UTC = 07:00 London in winter, 08:00 in
+    # summer. Change it to suit you: https://crontab.guru
+    # Once a day, every day: LinkedIn's default window is the last 24h, so
+    # skipping weekends would miss everything posted Fri-Sun.
+    - cron: "0 7 * * *"
+
+# Allow the run to push the updated jobs.db back to the repo.
+permissions:
+  contents: write
+
+# Never let two runs commit jobs.db at once (avoids non-fast-forward pushes).
+concurrency:
+  group: job-search
+  cancel-in-progress: false
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run job bot (every enabled profile)
+        env:
+          # Add these under Settings -> Secrets and variables -> Actions.
+          # Missing ones are fine: that source / feature is simply skipped.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # AI scoring
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}       # LinkedIn + career sites
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}           # Adzuna (optional)
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }} # digest delivery
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # A second person with their own chat: set `telegram.chat_id_env:
+          # TELEGRAM_CHAT_ID_ALEX` in their config.yaml, add that secret, and
+          # uncomment / rename the line below.
+          # TELEGRAM_CHAT_ID_ALEX: ${{ secrets.TELEGRAM_CHAT_ID_ALEX }}
+        # Each profile (profiles/<name>/) has its own config, prompt and jobs.db.
+        # Run them one by one; a failing profile doesn't stop the others, but
+        # the step still fails at the end so the problem shows up red.
+        run: |
+          rc=0
+          profiles=$(python -m jobbot --list-enabled)
+          if [ -z "$profiles" ]; then
+            echo "::warning::No enabled profiles. Set profile.enabled: true in profiles/<name>/config.yaml"
+            exit 0
+          fi
+          for p in $profiles; do
+            echo "::group::profile $p"
+            python -m jobbot --profile "$p" || rc=1
+            echo "::endgroup::"
+          done
+          exit $rc
+
+      - name: Persist dedup DB
+        # jobs.db is .gitignored for local runs, hence `git add -f`.
+        if: always()
+        run: |
+          shopt -s nullglob
+          dbs=(profiles/*/jobs.db)
+          if [ ${#dbs[@]} -eq 0 ]; then
+            echo "No jobs.db yet, nothing to commit"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "${dbs[@]}"
+          if git diff --cached --quiet; then
+            echo "jobs.db unchanged, nothing to commit"
+            exit 0
+          fi
+          git commit -m "chore: update dedup DB [skip ci]"
+          # Rebase-and-retry: if the branch moved since checkout (e.g. you pushed
+          # a config change mid-run), a plain push would be rejected and the
+          # dedup update lost, so the next run would re-send everything.
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "pushed dedup DB (attempt $attempt)"
+              exit 0
+            fi
+            echo "push rejected (attempt $attempt), rebasing and retrying"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          done
+          echo "ERROR: could not push jobs.db after 3 attempts" >&2
+          exit 1
+
+      - name: Upload report and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jobs-report
+          path: |
+            profiles/*/jobs_report.xlsx
+            profiles/*/logs/
+          if-no-files-found: ignore
